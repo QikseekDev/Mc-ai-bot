@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MC AI Bot</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0f14;
+    --panel: #121923;
+    --panel-2: #182231;
+    --line: #243247;
+    --text: #dbe7f5;
+    --muted: #8497ad;
+    --accent: #56b6ff;
+    --green: #54d17a;
+    --yellow: #f0c05a;
+    --red: #ff6b6b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 20% 0%, #142033 0%, var(--bg) 45%);
+    color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(9, 13, 19, .82);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--panel);
+    padding: 5px 9px; border-radius: 999px; font-size: 12px; color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: linear-gradient(180deg, var(--panel), #0f1620);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .panel h2 {
+    margin: 0; padding: 11px 13px; font-size: 12px; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted); border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,.015);
+  }
+  .servers { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+  .server {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--panel-2); cursor: pointer; transition: border-color .15s, transform .15s;
+  }
+  .server:hover { border-color: #3b5a7d; transform: translateY(-1px); }
+  .server.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(86,182,255,.25) inset; }
+  .server .name { display: flex; align-items: center; gap: 7px; font-weight: 650; }
+  .server .meta { color: var(--muted); font-size: 11px; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+  .badge { font-size: 10px; padding: 2px 6px; border-radius: 5px; background: #1d2a3b; color: var(--muted); border: 1px solid var(--line); }
+  .badge.ok { color: var(--green); border-color: #2b5b3d; }
+  .badge.warn { color: var(--yellow); border-color: #5b4b2b; }
+  .main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px; background: var(--line); }
+  .stat { background: var(--panel); padding: 10px 12px; min-width: 0; }
+  .stat .label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .stat .value { margin-top: 3px; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .view-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 1px; background: var(--line); }
+  @media (max-width: 700px) { .view-wrap { grid-template-columns: 1fr; } }
+  .canvas-box { background: #0b1017; display: flex; align-items: center; justify-content: center; padding: 10px; min-height: 280px; }
+  canvas { max-width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; background: #070a0e; }
+  .legend { background: var(--panel); padding: 12px; font-size: 11px; color: var(--muted); }
+  .legend h3 { margin: 0 0 8px; font-size: 11px; color: var(--text); text-transform: uppercase; letter-spacing: .08em; }
+  .legend .row { display: flex; align-items: center; gap: 7px; margin: 5px 0; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255,255,255,.15); }
+  .feed {
+    height: 300px; overflow: auto; padding: 8px 10px;
+    font-family: var(--mono); font-size: 12px; background: #0a0f15;
+  }
+  .line { display: flex; gap: 8px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.025); }
+  .line .time { color: #5c7088; flex: 0 0 62px; }
+  .line .tag { flex: 0 0 auto; color: var(--muted); }
+  .line .msg { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .line.chat .msg { color: #a8e6b4; }
+  .line.bot .msg { color: #8ed6ff; }
+  .line.command .msg { color: var(--yellow); }
+  .line.error .msg { color: var(--red); }
+  .line.system .msg { color: #9fb0c4; }
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+  @media (max-width: 700px) { .inputs { grid-template-columns: 1fr; } }
+  .input-row { background: var(--panel); padding: 10px; display: flex; gap: 8px; }
+  input, select {
+    flex: 1; min-width: 0; background: #0a0f15; color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit;
+  }
+  select { flex: 0 0 auto; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  button {
+    border: 1px solid #2d4a6a; background: #1b2c40; color: var(--text);
+    border-radius: 8px; padding: 9px 12px; font: inherit; cursor: pointer;
+  }
+  button:hover { background: #233a55; }
+  button.primary { border-color: #2f6b9e; background: #1f4a6e; }
+  button.danger { border-color: #6e2f2f; background: #4a1f1f; }
+  .toolbar { display: flex; gap: 8px; padding: 10px; flex-wrap: wrap; }
+  .empty { padding: 18px; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 11px; }
+  .err { color: var(--red); font-size: 11px; }
+  .footer { text-align: center; color: #56687e; font-size: 11px; padding: 8px 0 22px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MC AI Bot</h1>
+  <span class="sub">live view &amp; control</span>
+  <span class="spacer"></span>
+  <span class="pill"><span class="dot" id="sseDot"></span><span id="sseText">connecting</span></span>
+  <span class="pill" id="clock"></span>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <h2>Servers</h2>
+    <div class="servers" id="servers"><div class="empty">Loading…</div></div>
+  </aside>
+
+  <main class="main">
+    <section class="panel">
+      <h2>Bot status</h2>
+      <div class="status-grid" id="status">
+        <div class="stat"><div class="label">Server</div><div class="value">—</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>View <span class="hint" id="viewHint"></span></h2>
+      <div class="view-wrap">
+        <div class="canvas-box"><canvas id="map" width="300" height="300"></canvas></div>
+        <div class="legend">
+          <h3>Legend</h3>
+          <div class="row"><span class="swatch" style="background:#4f8f3a"></span> grass</div>
+          <div class="row"><span class="swatch" style="background:#6f6f6f"></span> stone</div>
+          <div class="row"><span class="swatch" style="background:#7a5230"></span> dirt</div>
+          <div class="row"><span class="swatch" style="background:#2f6fa8"></span> water</div>
+          <div class="row"><span class="swatch" style="background:#c47f2a"></span> command block</div>
+          <div class="row"><span class="swatch" style="background:#ff5d5d"></span> bot / facing</div>
+          <div class="hint" id="mapInfo" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Activity</h2>
+      <div class="feed" id="feed"></div>
+      <div class="inputs">
+        <div class="input-row">
+          <input id="chatInput" placeholder="Chat as the bot…" autocomplete="off">
+          <button class="primary" id="chatSend">Send</button>
+        </div>
+        <div class="input-row">
+          <select id="commandVia" title="How to send the command">
+            <option value="chat" selected>chat</option>
+            <option value="core">core</option>
+          </select>
+          <input id="commandInput" placeholder="Minecraft command (keep // for WorldEdit)…" autocomplete="off">
+          <button class="primary" id="commandSend">Run</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="reconnect">Reconnect</button>
+        <button class="danger" id="disconnect">Disconnect</button>
+        <button id="clearFeed">Clear feed</button>
+        <span class="hint" id="actionHint"></span>
+      </div>
+    </section>
+    <div class="footer">MC AI Bot web interface</div>
+  </main>
+</div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const tokenFromUrl = params.get("token");
+  if (tokenFromUrl) localStorage.setItem("mcai-token", tokenFromUrl);
+  const token = tokenFromUrl || localStorage.getItem("mcai-token") || "";
+  const withToken = url => {
+    if (!token) return url;
+    return url + (url.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(token);
+  };
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    snapshot: null,
+    selected: localStorage.getItem("mcai-server") || "",
+    feed: [],
+    eventSource: null,
+    viewTimer: null,
+    snapshotTimer: null
+  };
+
+  const COLORS = {
+    grass_block: "#4f8f3a", dirt: "#7a5230", coarse_dirt: "#6f4a2a", rooted_dirt: "#6a4a2a",
+    stone: "#6f6f6f", cobblestone: "#5c5c5c", deepslate: "#3f3f46", bedrock: "#202020",
+    sand: "#d8c78a", sandstone: "#c9b678", gravel: "#8a8580", clay: "#9aa7b2",
+    water: "#2f6fa8", lava: "#c0392b", ice: "#9fd3e8", snow_block: "#e8eef2",
+    oak_log: "#6b4a2b", oak_leaves: "#3d7a32", spruce_log: "#4a3520", spruce_leaves: "#2e5e2a",
+    birch_log: "#b8a98a", birch_leaves: "#6a9a4a", jungle_log: "#6d4c2f", jungle_leaves: "#3f8a2f",
+    acacia_log: "#6b4a2b", acacia_leaves: "#5f8a2f", dark_oak_log: "#3f2a18", dark_oak_leaves: "#2e5e2a",
+    netherrack: "#6e2f2f", soul_sand: "#4a3524", soul_soil: "#4a3524", nether_bricks: "#3b1f1f",
+    end_stone: "#d8d6a0", obsidian: "#2a1f3a", crying_obsidian: "#3a2a5a",
+    command_block: "#c47f2a", repeating_command_block: "#c47f2a", chain_command_block: "#c47f2a",
+    chest: "#9a6a2f", crafting_table: "#7a5230", furnace: "#5c5c5c",
+    glass: "#9fd3e8", white_wool: "#e8e8e8", red_wool: "#a83232", blue_wool: "#324ea8",
+    yellow_wool: "#d8c84a", green_wool: "#3d7a32", black_wool: "#202020"
+  };
+
+  function blockColor(name) {
+    if (!name) return "#111820";
+    if (COLORS[name]) return COLORS[name];
+    if (name.includes("leaves")) return "#3d7a32";
+    if (name.includes("log")) return "#6b4a2b";
+    if (name.includes("wool")) return "#b8b8b8";
+    if (name.includes("concrete")) return "#8a8a8a";
+    if (name.includes("terracotta")) return "#8a5a3a";
+    if (name.includes("ore")) return "#7a7a7a";
+    if (name.includes("water")) return "#2f6fa8";
+    if (name.includes("lava")) return "#c0392b";
+    if (name.includes("command_block")) return "#c47f2a";
+    let hash = 0;
+    for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    const hue = hash % 360;
+    return "hsl(" + hue + " 22% 42%)";
+  }
+
+  function time(ms) {
+    return new Date(ms || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function addFeed(event, data, local = false) {
+    const item = { at: Date.now(), event, data, local };
+    state.feed.push(item);
+    if (state.feed.length > 300) state.feed.splice(0, state.feed.length - 300);
+    renderFeed();
+  }
+
+  function renderFeed() {
+    const feed = $("feed");
+    const atBottom = feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 30;
+    feed.innerHTML = "";
+    for (const item of state.feed.slice(-200)) {
+      const data = item.data || {};
+      const line = document.createElement("div");
+      let type = item.event;
+      let tag = data.serverId || "";
+      let msg = "";
+      if (item.event === "chat") {
+        type = data.direction === "out" ? "bot" : "chat";
+        tag = (data.serverId ? data.serverId + " " : "") + (data.player ? data.player + ": " : "");
+        msg = data.message ?? "";
+      } else if (item.event === "command") {
+        type = "command";
+        tag = (data.serverId ? data.serverId + " " : "") + (data.by ? data.by + " " : "");
+        const command = String(data.command ?? "");
+        msg = (command.startsWith("/") ? command : "/" + command) + (data.via ? "  (" + data.via + ")" : "");
+      } else if (item.event === "error") {
+        type = "error";
+        msg = data.message ?? String(data);
+      } else {
+        type = "system";
+        tag = (data.serverId ? data.serverId + " " : "") + (item.event || "");
+        msg = data.message ?? (typeof data === "string" ? data : JSON.stringify(data));
+      }
+      line.className = "line " + type;
+      line.innerHTML = '<span class="time">' + time(item.at) + '</span><span class="tag"></span><span class="msg"></span>';
+      line.querySelector(".tag").textContent = tag;
+      line.querySelector(".msg").textContent = msg;
+      feed.appendChild(line);
+    }
+    if (atBottom) feed.scrollTop = feed.scrollHeight;
+  }
+
+  function selectedServer() {
+    if (!state.snapshot?.servers?.length) return null;
+    let server = state.snapshot.servers.find(item => item.id === state.selected);
+    if (!server) {
+      server = state.snapshot.servers[0];
+      state.selected = server.id;
+      localStorage.setItem("mcai-server", server.id);
+    }
+    return server;
+  }
+
+  function renderServers() {
+    const box = $("servers");
+    const servers = state.snapshot?.servers ?? [];
+    if (!servers.length) {
+      box.innerHTML = '<div class="empty">No servers configured.</div>';
+      return;
+    }
+    box.innerHTML = "";
+    for (const server of servers) {
+      const item = document.createElement("div");
+      item.className = "server" + (server.id === state.selected ? " active" : "");
+      item.innerHTML =
+        '<div class="name"><span class="dot ' + (server.connected ? "on" : "") + '"></span><span></span></div>' +
+        '<div class="meta"></div>' +
+        '<div class="badges"></div>';
+      item.querySelector(".name span:last-child").textContent = server.id;
+      item.querySelector(".meta").textContent = server.host + ":" + server.port;
+      const badges = item.querySelector(".badges");
+      const add = (text, cls) => {
+        const badge = document.createElement("span");
+        badge.className = "badge " + (cls || "");
+        badge.textContent = text;
+        badges.appendChild(badge);
+      };
+      add(server.discovered ? "discovery" : "static");
+      if (server.core?.ready) add("core", "ok");
+      else if (server.core?.building) add("building", "warn");
+      if (server.connected) add("online", "ok");
+      if (server.silenced) add("muted", "warn");
+      item.addEventListener("click", () => {
+        state.selected = server.id;
+        localStorage.setItem("mcai-server", server.id);
+        renderServers();
+        renderStatus();
+        fetchView();
+      });
+      box.appendChild(item);
+    }
+  }
+
+  function gamemodeName(mode) {
+    return ({ 0: "survival", 1: "creative", 2: "adventure", 3: "spectator" })[mode] ?? "unknown";
+  }
+
+  function renderStatus() {
+    const server = selectedServer();
+    const box = $("status");
+    if (!server) {
+      box.innerHTML = '<div class="stat"><div class="label">Server</div><div class="value">—</div></div>';
+      return;
+    }
+    const stats = [
+      ["Server", server.id],
+      ["Address", server.host + ":" + server.port],
+      ["Connected", server.connected ? "yes" : "no"],
+      ["Retries", server.silenced ? "silenced after " + server.connectAttempts : String(server.connectAttempts ?? 0)],
+      ["Position", server.position ? [server.position.x, server.position.y, server.position.z].map(v => Number(v).toFixed(1)).join(" / ") : "—"],
+      ["Gamemode", gamemodeName(server.gamemode)],
+      ["Op level", String(server.opLevel ?? 0)],
+      ["Core", server.core?.ready ? (server.core.verified ? "ready (verified)" : "ready") : server.core?.building ? "building" : "not ready"],
+      ["View chunks", String(server.view?.chunks ?? 0)]
+    ];
+    box.innerHTML = "";
+    for (const [label, value] of stats) {
+      const stat = document.createElement("div");
+      stat.className = "stat";
+      stat.innerHTML = '<div class="label"></div><div class="value"></div>';
+      stat.querySelector(".label").textContent = label;
+      stat.querySelector(".value").textContent = value;
+      box.appendChild(stat);
+    }
+  }
+
+  function drawMap(view) {
+    const canvas = $("map");
+    const ctx = canvas.getContext("2d");
+    if (!view?.ready) {
+      canvas.width = 300; canvas.height = 300;
+      ctx.fillStyle = "#070a0e"; ctx.fillRect(0, 0, 300, 300);
+      ctx.fillStyle = "#56687e"; ctx.font = "12px monospace"; ctx.textAlign = "center";
+      ctx.fillText(view?.reason || "Waiting for world data…", 150, 150);
+      $("mapInfo").textContent = view?.chunks ? view.chunks + " chunk(s) loaded" : "";
+      return;
+    }
+    const size = view.size;
+    const cell = Math.max(4, Math.floor(300 / size));
+    const px = cell * size;
+    canvas.width = px; canvas.height = px;
+    ctx.clearRect(0, 0, px, px);
+    const centre = view.centre;
+    for (let i = 0; i < view.cells.length; i++) {
+      const x = i % size;
+      const z = Math.floor(i / size);
+      const data = view.cells[i];
+      ctx.fillStyle = data ? blockColor(data.name) : "#111820";
+      ctx.fillRect(x * cell, z * cell, cell, cell);
+      if (data) {
+        const shade = Math.max(-18, Math.min(18, (data.y - centre.y) * 2));
+        ctx.fillStyle = shade >= 0 ? "rgba(255,255,255," + (shade / 100) + ")" : "rgba(0,0,0," + (-shade / 100) + ")";
+        ctx.fillRect(x * cell, z * cell, cell, cell);
+      }
+    }
+    const cx = view.radius * cell + cell / 2;
+    const cz = view.radius * cell + cell / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cz, Math.max(3, cell * 0.42), 0, Math.PI * 2);
+    ctx.fillStyle = "#ff5d5d";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.7)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    const yaw = (Number(view.yaw) || 0) * Math.PI / 180;
+    const dx = -Math.sin(yaw);
+    const dz = Math.cos(yaw);
+    ctx.beginPath();
+    ctx.moveTo(cx + dx * cell * 1.3, cz + dz * cell * 1.3);
+    ctx.lineTo(cx - dz * cell * 0.45, cz + dx * cell * 0.45);
+    ctx.lineTo(cx + dz * cell * 0.45, cz - dx * cell * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = "#ff5d5d";
+    ctx.fill();
+    $("mapInfo").textContent = "centre " + centre.x + " " + centre.y + " " + centre.z + " · " + view.chunks + " chunk(s)";
+  }
+
+  async function fetchSnapshot() {
+    try {
+      const response = await fetch(withToken("/api/snapshot"), { cache: "no-store" });
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error || "snapshot failed");
+      state.snapshot = data.snapshot;
+      renderServers();
+      renderStatus();
+    } catch (error) {
+      addFeed("error", { message: "Snapshot: " + error.message });
+    }
+  }
+
+  async function fetchView() {
+    const server = selectedServer();
+    if (!server) return;
+    try {
+      const response = await fetch(withToken("/api/view?server=" + encodeURIComponent(server.id)), { cache: "no-store" });
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error || "view failed");
+      drawMap(data.view);
+    } catch (error) {
+      $("mapInfo").textContent = "view error: " + error.message;
+    }
+  }
+
+  async function action(actionName, text, via = "") {
+    const server = selectedServer();
+    if (!server) return;
+    $("actionHint").textContent = "sending…";
+    try {
+      const response = await fetch(withToken("/api/action"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: actionName, serverId: server.id, text, via })
+      });
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error || "action failed");
+      $("actionHint").textContent = "sent";
+      addFeed("system", { serverId: server.id, message: actionName + " sent" });
+      setTimeout(() => { $("actionHint").textContent = ""; }, 1500);
+    } catch (error) {
+      $("actionHint").textContent = "error: " + error.message;
+      addFeed("error", { serverId: server.id, message: error.message });
+    }
+  }
+
+  function connectEvents() {
+    if (state.eventSource) state.eventSource.close();
+    const source = new EventSource(withToken("/api/events"));
+    state.eventSource = source;
+    source.onopen = () => {
+      $("sseDot").classList.add("on");
+      $("sseText").textContent = "live";
+    };
+    source.onerror = () => {
+      $("sseDot").classList.remove("on");
+      $("sseText").textContent = "reconnecting";
+    };
+    source.addEventListener("hello", event => {
+      const data = JSON.parse(event.data);
+      if (data.snapshot) {
+        state.snapshot = data.snapshot;
+        renderServers();
+        renderStatus();
+      }
+      if (Array.isArray(data.events)) {
+        state.feed = data.events;
+        renderFeed();
+      }
+    });
+    for (const name of ["chat", "command", "log", "status", "error"]) {
+      source.addEventListener(name, event => {
+        const item = JSON.parse(event.data);
+        addFeed(item.event || name, item.data || {});
+        if (name === "status" || name === "chat") {
+          if (name === "chat") {
+            // Keep the status card fresh without waiting for the next poll.
+            fetchSnapshot();
+          }
+        }
+      });
+    }
+  }
+
+  function bind() {
+    $("chatSend").addEventListener("click", () => {
+      const input = $("chatInput");
+      const value = input.value.trim();
+      if (!value) return;
+      action("chat", value);
+      input.value = "";
+    });
+    $("commandSend").addEventListener("click", () => {
+      const input = $("commandInput");
+      const value = input.value.trim();
+      if (!value) return;
+      action("command", value, $("commandVia").value);
+      input.value = "";
+    });
+    $("chatInput").addEventListener("keydown", event => {
+      if (event.key === "Enter") $("chatSend").click();
+    });
+    $("commandInput").addEventListener("keydown", event => {
+      if (event.key === "Enter") $("commandSend").click();
+    });
+    $("reconnect").addEventListener("click", () => action("reconnect"));
+    $("disconnect").addEventListener("click", () => action("disconnect"));
+    $("clearFeed").addEventListener("click", () => {
+      state.feed = [];
+      renderFeed();
+    });
+  }
+
+  function tickClock() {
+    $("clock").textContent = new Date().toLocaleTimeString();
+  }
+
+  async function main() {
+    bind();
+    tickClock();
+    setInterval(tickClock, 1000);
+    await fetchSnapshot();
+    renderServers();
+    renderStatus();
+    await fetchView();
+    connectEvents();
+    state.snapshotTimer = setInterval(fetchSnapshot, 4000);
+    state.viewTimer = setInterval(fetchView, 2500);
+  }
+
+  main().catch(error => addFeed("error", { message: error.message }));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+{
+  "minecraft": {
+    "servers": [],
+    "reconnect": true,
+    "reconnectDelayMs": 10000,
+    "maxReconnectDelayMs": 60000,
+    "maxConnectAttempts": 3
+  },
+  "discovery": {
+    "enabled": true,
+    "url": "https://api.optmstc.dev/server-list/v1/servers",
+    "username": "vojta_b",
+    "auth": "offline",
+    "maxServers": 100,
+    "refreshIntervalMs": 300000,
+    "includeDown": false,
+    "includePremium": false,
+    "timeoutMs": 15000
+  },
+  "ai": {
+    "provider": "nvidia",
+    "baseUrl": "https://integrate.api.nvidia.com/v1",
+    "model": "poolside/laguna-xs-2.1",
+    "enableThinking": false,
+    "temperature": 0.7,
+    "maxTokens": 1024,
+    "timeoutMs": 25000,
+    "historyMessages": 25,
+    "toolCalling": true,
+    "maxToolRounds": 10
+  },
+  "chat": {
+    "trigger": "hey vojta_b",
+    "welcome": "Hey, I'm {username}. I hang out on {server} — say hey {username} if you want to talk.",
+    "welcomeOnJoin": true,
+    "reminderIntervalMs": 0,
+    "perPlayerCooldownMs": 5000,
+    "maxMessageLength": 256,
+    "chunkDelayMs": 1000,
+    "maxPlayersInMemory": 500,
+    "commandPlayers": [
+      "*"
+    ]
+  },
+  "memory": {
+    "file": "./data/memory.json",
+    "maxMessages": 40,
+    "maxNotes": 20
+  },
+  "reports": {
+    "directory": "./reports",
+    "cooldownMs": 60000,
+    "maxPerHour": 20
+  },
+  "core": {
+    "enabled": true,
+    "width": 2,
+    "height": 1,
+    "depth": 2,
+    "offsetY": 2,
+    "block": "minecraft:repeating_command_block",
+    "commandTtlMs": 500,
+    "buildDelayMs": 1500,
+    "verifyTimeoutMs": 2500,
+    "retryMs": 5000,
+    "maxBuildTries": 5,
+    "moveDistance": 64,
+    "fallbackToChat": true
+  },
+  "selfCare": {
+    "enabled": true,
+    "op": true,
+    "creative": true,
+    "unmute": true,
+    "unmuteOnJoin": true,
+    "opCommand": "op @s[type=player]",
+    "creativeCommand": "gmc {username}",
+    "unmuteCommand": "unmute {username}",
+    "opDelayMs": 1500,
+    "creativeDelayMs": 2500,
+    "unmuteDelayMs": 4000,
+    "opRetryMs": 5000,
+    "creativeRetryMs": 3000,
+    "opMaxTries": 3,
+    "creativeMaxTries": 3,
+    "coreBuildDelayMs": 2000
+  },
+  "view": {
+    "radius": 12,
+    "maxChunks": 64,
+    "verticalRange": 24
+  },
+  "web": {
+    "enabled": true,
+    "host": "0.0.0.0",
+    "port": 3000,
+    "token": ""
+  },
+  "wiki": {
+    "enabled": true,
+    "baseUrl": "https://kaboom.wiki",
+    "apiUrl": "https://kaboom.wiki/api.php",
+    "cacheFile": "./data/kaboom-wiki.json",
+    "refreshIntervalMs": 86400000,
+    "timeoutMs": 20000,
+    "maxPageChars": 6000,
+    "maxResults": 5
+  },
+  "sandbox": {
+    "directory": "./sandbox",
+    "commandMode": "blocklist",
+    "shellEnabled": true,
+    "commandTimeoutMs": 60000,
+    "shellTimeoutMs": 180000,
+    "fetchTimeoutMs": 60000,
+    "maxFetchBytes": 200000,
+    "maxOutputChars": 4000,
+    "searchEnabled": true,
+    "fetchEnabled": true,
+    "commandBlocklist": [
+      "rm",
+      "rmdir",
+      "dd",
+      "mkfs",
+      "shutdown",
+      "reboot",
+      "poweroff",
+      "halt",
+      "sudo",
+      "su",
+      "doas",
+      "chown",
+      "chgrp",
+      "chmod",
+      "mount",
+      "umount",
+      "kill",
+      "killall",
+      "pkill",
+      "systemctl",
+      "service",
+      "crontab",
+      "useradd",
+      "userdel",
+      "passwd",
+      "iptables",
+      "nft",
+      "pm",
+      "am",
+      "settings",
+      "svc",
+      "fastboot",
+      "adb"
+    ]
+  }
+}
