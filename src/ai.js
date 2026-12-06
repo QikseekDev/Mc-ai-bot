@@ -413,16 +413,16 @@ export class AI {
   buildSystem(context, notes, wikiContext = "") {
     const parts = [BASE_SYSTEM];
     const extra = [];
-    if (context) extra.push(String(context).slice(0, 2500));
+    if (context) extra.push(String(context).slice(0, 8000));
     if (notes?.server?.length) {
-      extra.push("Server notes:\n" + notes.server.slice(-20).map(note => "- " + note).join("\n"));
+      extra.push("Server notes:\n" + notes.server.slice(-60).map(note => "- " + note).join("\n"));
     }
     if (notes?.player?.length) {
-      extra.push("Notes about this player:\n" + notes.player.slice(-20).map(note => "- " + note).join("\n"));
+      extra.push("Notes about this player:\n" + notes.player.slice(-60).map(note => "- " + note).join("\n"));
     }
     // The wiki goes last: it is the biggest block, so if anything gets cut it
     // should be this and never the personality or the notes.
-    if (wikiContext) extra.push("Kaboom wiki reference:\n" + String(wikiContext).slice(0, 6000));
+    if (wikiContext) extra.push("Kaboom wiki reference:\n" + String(wikiContext).slice(0, 16000));
     if (extra.length) {
       parts.push("Current context (facts about the situation only, your personality and rules are above):\n" + extra.join("\n\n"));
     }
@@ -430,7 +430,7 @@ export class AI {
     // wiki/context block can never truncate it.
     const voice = "Final reminder for this reply: " + PERSONA_REMINDER + " Chat-style, lowercase is fine, one or two sentences. Reply as yourself only: do not repeat the player's message, recent chat, or your earlier replies, and do not answer like a manual or a support agent.";
     const head = parts.join("\n\n");
-    const room = Math.max(0, 13000 - voice.length - 2);
+    const room = Math.max(0, 40000 - voice.length - 2);
     return (head.length > room ? head.slice(0, room) : head) + "\n\n" + voice;
   }
 
@@ -557,7 +557,7 @@ export class AI {
       if (!query) return { ok: false, error: "The search query is empty." };
       try {
         const result = await toolHandlers.webSearch(query);
-        return { ok: true, query, result: String(result ?? "").slice(0, 3000) };
+        return { ok: true, query, result: String(result ?? "").slice(0, 8000) };
       } catch (error) {
         return { ok: false, error: error.message };
       }
@@ -571,7 +571,7 @@ export class AI {
       if (!url) return { ok: false, error: "The URL is empty." };
       try {
         const result = await toolHandlers.webFetch(url);
-        return { ok: true, url, result: String(result ?? "").slice(0, 3000) };
+        return { ok: true, url, result: String(result ?? "").slice(0, 8000) };
       } catch (error) {
         return { ok: false, error: error.message };
       }
@@ -628,7 +628,7 @@ export class AI {
           ok: true,
           title: page.title,
           url: page.url,
-          text: String(page.text ?? "").slice(0, 6000)
+          text: String(page.text ?? "").slice(0, 16000)
         };
       } catch (error) {
         return { ok: false, error: error.message };
