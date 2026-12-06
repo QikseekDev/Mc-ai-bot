@@ -54,7 +54,7 @@
     "maxPerHour": 20
   },
   "core": {
-    "enabled": true,
+    "enabled": false,
     "width": 2,
     "height": 1,
     "depth": 2,
