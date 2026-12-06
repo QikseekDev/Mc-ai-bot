@@ -24,7 +24,7 @@
     "fallbackModels": ["mistralai/mistral-large-4-1t-a52b", "z-ai/glm-5.3-flash", "minimaxai/minimax-m3.1-flash"],
     "enableThinking": false,
     "temperature": 0.85,
-    "maxTokens": 256,
+    "maxTokens": 1024,
     "timeoutMs": 10000,
     "historyMessages": 30,
     "toolCalling": true,
