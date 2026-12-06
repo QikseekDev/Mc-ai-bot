@@ -22,10 +22,10 @@
     "baseUrl": "https://integrate.api.nvidia.com/v1",
     "model": "poolside/laguna-xs-2.1",
     "enableThinking": false,
-    "temperature": 0.7,
+    "temperature": 0.85,
     "maxTokens": 1024,
     "timeoutMs": 25000,
-    "historyMessages": 25,
+    "historyMessages": 8,
     "toolCalling": true,
     "maxToolRounds": 10
   },
@@ -53,7 +53,7 @@
     "maxPerHour": 20
   },
   "core": {
-    "enabled": false,
+    "enabled": true,
     "width": 2,
     "height": 1,
     "depth": 2,
