@@ -20,7 +20,7 @@
   "ai": {
     "provider": "nvidia",
     "baseUrl": "https://integrate.api.nvidia.com/v1",
-    "model": "poolside/laguna-xs-2.1",
+    "model": "meta/llama-3.3-70b-instruct",
     "enableThinking": false,
     "temperature": 0.85,
     "maxTokens": 1024,
