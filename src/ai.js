@@ -30,7 +30,8 @@ for (const source of [BASE_SYSTEM, PERSONA_REMINDER]) {
 function leaksPrompt(answer) {
   const text = String(answer ?? "");
   if (/nvapi-[\w-]{10,}/i.test(text) || /stay in persona/i.test(text)) return true;
-  const words = PROMPT_WORDS(text);
+  // The canned model-name answer is allowed to appear.
+  const words = PROMPT_WORDS(text.replace(/i'?m a custom tweaked nvidia model/gi, " "));
   for (let i = 0; i + 6 <= words.length; i++) {
     if (PROMPT_SHINGLES.has(words.slice(i, i + 6).join(" "))) return true;
   }
