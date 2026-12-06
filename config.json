@@ -28,7 +28,7 @@
     "timeoutMs": 10000,
     "historyMessages": 30,
     "toolCalling": true,
-    "maxToolRounds": 2
+    "maxToolRounds": 20
   },
   "chat": {
     "trigger": "hey vojta_b",
