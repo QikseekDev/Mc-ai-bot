@@ -23,17 +23,19 @@ const PERSONA_REMINDER = "You are a calm, unbothered sigma with a dry sarcastic 
 // that repeats a run of words from it (or looks like an API key).
 const PROMPT_WORDS = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
 const PROMPT_SHINGLES = new Set();
-for (const source of [BASE_SYSTEM, PERSONA_REMINDER]) {
+// Quoted example lines are left out: the bot is supposed to reuse that voice, and
+// flagging them turned normal replies into "nice try".
+for (const source of [BASE_SYSTEM.replace(/"[^"]*"/g, " "), PERSONA_REMINDER]) {
   const words = PROMPT_WORDS(source);
-  for (let i = 0; i + 6 <= words.length; i++) PROMPT_SHINGLES.add(words.slice(i, i + 6).join(" "));
+  for (let i = 0; i + 7 <= words.length; i++) PROMPT_SHINGLES.add(words.slice(i, i + 7).join(" "));
 }
 function leaksPrompt(answer) {
   const text = String(answer ?? "");
   if (/nvapi-[\w-]{10,}/i.test(text) || /stay in persona/i.test(text)) return true;
   // The canned model-name answer is allowed to appear.
   const words = PROMPT_WORDS(text.replace(/i'?m a custom tweaked nvidia model/gi, " "));
-  for (let i = 0; i + 6 <= words.length; i++) {
-    if (PROMPT_SHINGLES.has(words.slice(i, i + 6).join(" "))) return true;
+  for (let i = 0; i + 7 <= words.length; i++) {
+    if (PROMPT_SHINGLES.has(words.slice(i, i + 7).join(" "))) return true;
   }
   return false;
 }
