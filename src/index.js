@@ -13,17 +13,18 @@ import { KaboomWiki } from "./wiki.js";
 import { buildTriggers, clean, matchTrigger, splitChatMessage } from "./text.js";
 import { nextConnectionAction } from "./reconnect.js";
 import { sendChunks } from "./send.js";
+import { loadApiKeys } from "./keys.js";
 
 const config = JSON.parse(await readFile(new URL("../config.json", import.meta.url), "utf8"));
-const apiKey = String(process.env.NVIDIA_API_KEY ?? "").trim();
-if (!apiKey) {
+const { keys: apiKeys, bad: badKeyNames } = loadApiKeys();
+if (badKeyNames.length) {
+  console.error("Ignoring " + badKeyNames.join(", ") + ": contains non-ByteString characters. Replace it with the original ASCII API key.");
+}
+if (!apiKeys.length) {
   console.error("Missing NVIDIA_API_KEY. Check the NVIDIA_API_KEY entry in .env.");
   process.exit(1);
 }
-if ([...apiKey].some(char => char.codePointAt(0) > 255)) {
-  console.error("NVIDIA_API_KEY contains non-ByteString characters. Replace it with the original ASCII API key.");
-  process.exit(1);
-}
+console.log("Loaded " + apiKeys.length + " NVIDIA API key" + (apiKeys.length === 1 ? "" : "s") + ".");
 
 let web = null;
 const sandbox = new Sandbox(config.sandbox);
@@ -54,7 +55,7 @@ function makeLogger(serverId = null) {
 }
 
 const logger = makeLogger();
-const ai = createAI({ config, apiKey, memory, reportWriter: reports, logger });
+const ai = createAI({ config, apiKey: apiKeys, memory, reportWriter: reports, logger });
 
 const CHAT_PACKETS = new Set(["player_chat", "profileless_chat", "chat", "system_chat", "disguised_chat"]);
 

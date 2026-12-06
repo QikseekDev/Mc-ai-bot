@@ -17,6 +17,7 @@ import { buildTriggers, matchTrigger, splitChatMessage } from "../src/text.js";
 import { KaboomWiki, cleanWikitext } from "../src/wiki.js";
 import { nextConnectionAction, maxConnectAttempts } from "../src/reconnect.js";
 import { sendChunks, CHAT_CHUNK_DELAY_MS } from "../src/send.js";
+import { loadApiKeys } from "../src/keys.js";
 
 const silent = { info() {}, warn() {}, error() {}, debug() {} };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -693,6 +694,87 @@ await test("AI ignores stored transcript echoes", async () => {
   // system message, then the built-in example turns, then (cleaned) history, then the user turn
   assert.deepEqual(captured.slice(1 + 14, -1), []);
   assert.equal(captured.length, 1 + 14 + 1);
+});
+
+await test("API keys load in order and skip duplicates", async () => {
+  const loaded = loadApiKeys({
+    NVIDIA_API_KEY: "a",
+    NVIDIA_API_KEY3: "c",
+    NVIDIA_API_KEY2: "b",
+    NVIDIA_API_KEY_4: "a",
+    NVIDIA_API_KEY5: "\u00e9\u0161\u0161\u20ac"
+  });
+  assert.deepEqual(loaded.keys, ["a", "b", "c"]);
+  assert.deepEqual(loaded.bad, ["NVIDIA_API_KEY5"]);
+  assert.deepEqual(loadApiKeys({ NVIDIA_API_KEY2: "only" }).keys, ["only"]);
+  assert.deepEqual(loadApiKeys({}).keys, []);
+});
+
+await test("AI switches to the next API key when one is rejected", async () => {
+  const seen = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const key = String(init.headers.authorization).replace("Bearer ", "");
+    seen.push(key);
+    if (key === "k1") return { ok: false, status: 429, json: async () => ({ error: { message: "rate limited" } }) };
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "hi" } }] }) };
+  };
+  try {
+    const ai = createAI({
+      config: { ai: { model: "m", baseUrl: "http://x" } },
+      apiKey: ["k1", "k2"],
+      memory: null,
+      reportWriter: null,
+      logger: silent
+    });
+    const data = await ai.request([{ role: "user", content: "x" }], []);
+    assert.equal(data.choices[0].message.content, "hi");
+    assert.deepEqual(seen, ["k1", "k2"]);
+    // k1 is cooling down and k2 is preferred now, so k1 is not retried.
+    await ai.request([{ role: "user", content: "x" }], []);
+    assert.deepEqual(seen.slice(2), ["k2"]);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+await test("AI does not burn extra keys on a retired model", async () => {
+  const seen = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    seen.push(String(init.headers.authorization));
+    return { ok: false, status: 410, json: async () => ({ detail: "end of life" }) };
+  };
+  try {
+    const ai = createAI({
+      config: { ai: { model: "m", baseUrl: "http://x" } },
+      apiKey: ["k1", "k2"],
+      memory: null,
+      reportWriter: null,
+      logger: silent
+    });
+    await assert.rejects(() => ai.request([{ role: "user", content: "x" }], []), /end of life/);
+    assert.equal(seen.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+await test("AI reports when every API key fails", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: "bad key" } }) });
+  try {
+    const ai = createAI({
+      config: { ai: { model: "m", baseUrl: "http://x" } },
+      apiKey: ["k1", "k2"],
+      memory: null,
+      reportWriter: null,
+      logger: silent
+    });
+    await assert.rejects(() => ai.request([{ role: "user", content: "x" }], []), /all 2 API keys failed/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 await test("AI parses inline tool-call markup", async () => {

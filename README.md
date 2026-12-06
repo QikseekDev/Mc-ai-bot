@@ -14,6 +14,8 @@ npm start
 
 The API key is read from `NVIDIA_API_KEY` (`.env` or the shell). Keep it out of `config.json` and out of source control.
 
+You can add backup keys as `NVIDIA_API_KEY2`, `NVIDIA_API_KEY3`, and so on. If a key is rejected (401/402/403) or rate limited (429), the bot switches to the next key and skips the bad one for a while (1 minute for 403/429, 10 minutes for 401/402). A retired model (410) or a timeout moves on to the next fallback model instead.
+
 ## Configuration
 
 `config.json` has these sections:

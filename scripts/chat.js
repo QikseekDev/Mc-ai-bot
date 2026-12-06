@@ -7,6 +7,7 @@ import { ReportWriter } from "../src/report.js";
 import { createAI } from "../src/ai.js";
 import { KaboomWiki } from "../src/wiki.js";
 import { buildTriggers } from "../src/text.js";
+import { loadApiKeys } from "../src/keys.js";
 
 function usage() {
   return [
@@ -72,13 +73,12 @@ function contextFor(serverId, player) {
 }
 
 const config = JSON.parse(await readFile(new URL("../config.json", import.meta.url), "utf8"));
-const apiKey = String(process.env.NVIDIA_API_KEY ?? "").trim();
-if (!apiKey) {
-  console.error("Missing NVIDIA_API_KEY. Put it in .env or export it before running.");
-  process.exit(1);
+const { keys: apiKeys, bad: badKeyNames } = loadApiKeys();
+if (badKeyNames.length) {
+  console.error("Ignoring " + badKeyNames.join(", ") + ": contains non-ByteString characters. Replace it with the original ASCII API key.");
 }
-if ([...apiKey].some(char => char.codePointAt(0) > 255)) {
-  console.error("NVIDIA_API_KEY contains non-ByteString characters. Replace it with the original ASCII API key.");
+if (!apiKeys.length) {
+  console.error("Missing NVIDIA_API_KEY. Put it in .env or export it before running.");
   process.exit(1);
 }
 
@@ -111,7 +111,7 @@ const aiConfig = { ...config, ai: { ...config.ai } };
 if (Number.isFinite(options.history)) {
   aiConfig.ai.historyMessages = Math.max(0, Math.floor(options.history));
 }
-const ai = createAI({ config: aiConfig, apiKey, memory, reportWriter: reports, logger: console });
+const ai = createAI({ config: aiConfig, apiKey: apiKeys, memory, reportWriter: reports, logger: console });
 
 function printNotes() {
   if (!memory) {

@@ -9,7 +9,7 @@
     "chat": "node --env-file=.env scripts/chat.js",
     "wiki": "node scripts/refresh-wiki.js",
     "smoke": "node scripts/smoke.js",
-    "check": "node --check src/index.js && node --check src/sandbox.js && node --check src/discovery.js && node --check src/memory.js && node --check src/report.js && node --check src/ai.js && node --check src/core.js && node --check src/selfcare.js && node --check src/view.js && node --check src/web.js && node --check src/text.js && node --check src/reconnect.js && node --check src/send.js && node --check src/wiki.js && node --check src/wiki-knowledge.js && node --check scripts/chat.js && node --check scripts/refresh-wiki.js && node --check scripts/smoke.js"
+    "check": "node --check src/index.js && node --check src/sandbox.js && node --check src/discovery.js && node --check src/memory.js && node --check src/report.js && node --check src/ai.js && node --check src/core.js && node --check src/selfcare.js && node --check src/view.js && node --check src/web.js && node --check src/text.js && node --check src/reconnect.js && node --check src/send.js && node --check src/keys.js && node --check src/wiki.js && node --check src/wiki-knowledge.js && node --check scripts/chat.js && node --check scripts/refresh-wiki.js && node --check scripts/smoke.js"
   },
   "engines": {
     "node": ">=22"

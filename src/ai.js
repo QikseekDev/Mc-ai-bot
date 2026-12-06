@@ -361,7 +361,14 @@ function cleanToolCommand(value) {
 export class AI {
   constructor({ config, apiKey, memory, reportWriter, logger }) {
     this.config = config?.ai ?? {};
-    this.apiKey = apiKey;
+    // One key or a list of keys. With several, a key that is rejected or rate
+    // limited is skipped for a while and the next one is used.
+    this.keys = (Array.isArray(apiKey) ? apiKey : [apiKey])
+      .map(key => String(key ?? "").trim())
+      .filter(Boolean);
+    this.apiKey = this.keys[0] ?? "";
+    this.preferredKey = 0;
+    this.keyCooldowns = new Map();
     this.memory = memory;
     this.reportWriter = reportWriter;
     this.log = logger ?? console;
@@ -643,7 +650,7 @@ export class AI {
     for (let index = 0; index < models.length; index++) {
       const model = models[index];
       try {
-        return await this.requestModel(model, messages, tools);
+        return await this.requestModelWithKeys(model, messages, tools);
       } catch (error) {
         failures.push(model + ": " + error.message);
         const next = models[index + 1];
@@ -655,7 +662,43 @@ export class AI {
     throw new Error(failures.join(" | "));
   }
 
-  async requestModel(model, messages, tools) {
+  // Try the keys in order, starting with the last one that worked. Only
+  // key-related failures (bad key, no credits, rate limit) move on to the next
+  // key; a retired model, a timeout, or a server error would fail the same way
+  // with any key, so those go straight back to the model fallback.
+  async requestModelWithKeys(model, messages, tools) {
+    const total = this.keys.length;
+    if (total <= 1) return await this.requestModel(model, messages, tools, this.keys[0] ?? "");
+
+    const now = Date.now();
+    const order = Array.from({ length: total }, (_, offset) => (this.preferredKey + offset) % total);
+    const ready = order.filter(index => (this.keyCooldowns.get(index) ?? 0) <= now);
+    const attempts = ready.length ? ready : order;
+    let lastError;
+
+    for (let position = 0; position < attempts.length; position++) {
+      const index = attempts[position];
+      try {
+        const data = await this.requestModel(model, messages, tools, this.keys[index]);
+        this.preferredKey = index;
+        return data;
+      } catch (error) {
+        lastError = error;
+        const status = error.status;
+        if (![401, 402, 403, 429].includes(status)) throw error;
+        const wait = status === 401 || status === 402 ? 10 * 60 * 1000 : 60 * 1000;
+        this.keyCooldowns.set(index, Date.now() + wait);
+        const next = attempts[position + 1];
+        if (next !== undefined) {
+          this.log.warn?.("[ai] API key #" + (index + 1) + " failed (HTTP " + status + "); trying key #" + (next + 1) + ".");
+        }
+      }
+    }
+    lastError.message += " (all " + attempts.length + " API keys failed)";
+    throw lastError;
+  }
+
+  async requestModel(model, messages, tools, apiKey = this.apiKey) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.config.timeoutMs ?? 60000);
     try {
@@ -676,14 +719,14 @@ export class AI {
         method: "POST",
         signal: controller.signal,
         headers: {
-          authorization: "Bearer " + this.apiKey,
+          authorization: "Bearer " + apiKey,
           "content-type": "application/json"
         },
         body: JSON.stringify(body)
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const error = new Error(data?.error?.message || data?.message || "NVIDIA API HTTP " + response.status);
+        const error = new Error(data?.error?.message || data?.message || (typeof data?.detail === "string" ? data.detail : "") || "NVIDIA API HTTP " + response.status);
         error.status = response.status;
         throw error;
       }
