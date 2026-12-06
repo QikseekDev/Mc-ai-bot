@@ -451,7 +451,7 @@ await test("AI exposes and runs wiki tools", async () => {
   };
   const system = ai.buildSystem(huge, noisyNotes, huge);
   assert.ok(system.length <= 13000);
-  assert.match(system, /Voice check for this reply/);
+  assert.match(system, /Final reminder for this reply/);
   assert.match(system, /slang/);
   assert.match(system, /no history/);
 });
