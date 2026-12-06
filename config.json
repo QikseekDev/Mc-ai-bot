@@ -20,8 +20,8 @@
   "ai": {
     "provider": "nvidia",
     "baseUrl": "https://integrate.api.nvidia.com/v1",
-    "model": "google/gemma-3-12b-it",
-    "fallbackModels": ["nvidia/nemotron-3.5-lightning-30b-a3b", "minimaxai/minimax-m3.1-flash", "poolside/laguna-xs-2.1"],
+    "model": "z-ai/glm-5.3-flash",
+    "fallbackModels": ["minimaxai/minimax-m3.1-flash", "moonshotai/kimi-k3.1-pro", "mistralai/mistral-large-4-1t-a52b"],
     "enableThinking": false,
     "temperature": 0.85,
     "maxTokens": 1024,
