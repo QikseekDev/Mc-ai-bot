@@ -622,7 +622,7 @@ export class AI {
     try {
       return await this.request(messages, tools);
     } catch (error) {
-      if (tools?.length) {
+      if (tools?.length && !/aborted|timed out/i.test(error.message)) {
         this.log.warn?.("[ai] Tool calling failed, retrying without tools: " + error.message);
         return await this.request(messages, []);
       }
