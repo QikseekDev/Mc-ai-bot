@@ -20,15 +20,15 @@
   "ai": {
     "provider": "nvidia",
     "baseUrl": "https://integrate.api.nvidia.com/v1",
-    "model": "z-ai/glm-5.3-flash",
-    "fallbackModels": ["minimaxai/minimax-m3.1-flash", "moonshotai/kimi-k3.1-pro", "mistralai/mistral-large-4-1t-a52b"],
+    "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "fallbackModels": ["z-ai/glm-5.3-flash", "minimaxai/minimax-m3.1-flash"],
     "enableThinking": false,
     "temperature": 0.85,
-    "maxTokens": 1024,
-    "timeoutMs": 25000,
+    "maxTokens": 256,
+    "timeoutMs": 10000,
     "historyMessages": 8,
     "toolCalling": true,
-    "maxToolRounds": 10
+    "maxToolRounds": 2
   },
   "chat": {
     "trigger": "hey vojta_b",
