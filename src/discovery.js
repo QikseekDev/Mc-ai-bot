@@ -2,6 +2,9 @@ import net from "node:net";
 
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_MAX_RESPONSE_BYTES = 2_000_000;
+// Newest protocol minecraft-protocol can speak. Servers ahead of it (e.g. Paper 26.3) usually accept it via ViaVersion.
+const MAX_SUPPORTED_PROTOCOL = 775;
+const MAX_SUPPORTED_VERSION = "26.1";
 
 function isPrivateIPv4(address) {
   const parts = address.split(".").map(Number);
@@ -126,6 +129,10 @@ export async function discoverServers(discovery, defaults = {}) {
     const key = host.toLowerCase() + ":" + port;
     if (seen.has(key)) continue;
     seen.add(key);
+    const pingProtocol = Number(metadata.ping?.data?.version?.protocol);
+    const entryVersion = !version && pingProtocol > MAX_SUPPORTED_PROTOCOL && pingProtocol < 0x40000000
+      ? MAX_SUPPORTED_VERSION
+      : version;
 
     servers.push({
       id: serverId(entry, host, usedIds),
@@ -134,7 +141,7 @@ export async function discoverServers(discovery, defaults = {}) {
       port,
       username,
       auth,
-      version,
+      version: entryVersion,
       fakeHost: normalizeHost(entry.raw?.forced_hostname) || undefined,
       discovered: true
     });
