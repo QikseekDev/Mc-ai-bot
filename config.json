@@ -20,8 +20,8 @@
   "ai": {
     "provider": "nvidia",
     "baseUrl": "https://integrate.api.nvidia.com/v1",
-    "model": "nvidia/nemotron-3-super-120b-a12b",
-    "fallbackModels": ["z-ai/glm-5.3-flash", "google/gemma-4-31b-it"],
+    "model": "google/gemma-3-12b-it",
+    "fallbackModels": ["nvidia/nemotron-3.5-lightning-30b-a3b", "minimaxai/minimax-m3.1-flash", "poolside/laguna-xs-2.1"],
     "enableThinking": false,
     "temperature": 0.85,
     "maxTokens": 1024,
@@ -54,7 +54,7 @@
     "maxPerHour": 20
   },
   "core": {
-    "enabled": false,
+    "enabled": true,
     "width": 2,
     "height": 1,
     "depth": 2,
