@@ -690,7 +690,9 @@ await test("AI ignores stored transcript echoes", async () => {
     triggers: ["hey vojta_b"]
   });
   assert.equal(answer, "clean answer");
-  assert.deepEqual(captured.slice(1, -1), []);
+  // system message, then the built-in example turns, then (cleaned) history, then the user turn
+  assert.deepEqual(captured.slice(1 + 14, -1), []);
+  assert.equal(captured.length, 1 + 14 + 1);
 });
 
 await test("AI parses inline tool-call markup", async () => {
