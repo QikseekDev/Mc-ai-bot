@@ -26,7 +26,7 @@
     "temperature": 0.85,
     "maxTokens": 256,
     "timeoutMs": 10000,
-    "historyMessages": 8,
+    "historyMessages": 30,
     "toolCalling": true,
     "maxToolRounds": 2
   },
@@ -45,8 +45,8 @@
   },
   "memory": {
     "file": "./data/memory.json",
-    "maxMessages": 40,
-    "maxNotes": 20
+    "maxMessages": 120,
+    "maxNotes": 60
   },
   "reports": {
     "directory": "./reports",
@@ -104,7 +104,7 @@
     "cacheFile": "./data/kaboom-wiki.json",
     "refreshIntervalMs": 86400000,
     "timeoutMs": 20000,
-    "maxPageChars": 6000,
+    "maxPageChars": 16000,
     "maxResults": 5
   },
   "sandbox": {
