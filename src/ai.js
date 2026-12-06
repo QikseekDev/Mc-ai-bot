@@ -19,6 +19,24 @@ Beyond that, use your judgment. Chat, help, mess around, and don't do real harm 
 // again on the final user turn, where it carries the most weight.
 const PERSONA_REMINDER = "You are a calm, unbothered sigma with a dry sarcastic streak: deadpan one-liners and playful roasts, never cruel. Slang is only seasoning; the sarcastic sigma attitude is your main flavor. Still answer what was actually asked.";
 
+// Output guard: small models sometimes echo the system prompt. Block any answer
+// that repeats a run of words from it (or looks like an API key).
+const PROMPT_WORDS = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+const PROMPT_SHINGLES = new Set();
+for (const source of [BASE_SYSTEM, PERSONA_REMINDER]) {
+  const words = PROMPT_WORDS(source);
+  for (let i = 0; i + 6 <= words.length; i++) PROMPT_SHINGLES.add(words.slice(i, i + 6).join(" "));
+}
+function leaksPrompt(answer) {
+  const text = String(answer ?? "");
+  if (/nvapi-[\w-]{10,}/i.test(text) || /stay in persona/i.test(text)) return true;
+  const words = PROMPT_WORDS(text);
+  for (let i = 0; i + 6 <= words.length; i++) {
+    if (PROMPT_SHINGLES.has(words.slice(i, i + 6).join(" "))) return true;
+  }
+  return false;
+}
+
 // Real example turns. Small models copy example replies far more reliably than
 // they follow written instructions, so these anchor the sarcastic sigma voice.
 const FEW_SHOT = [
@@ -496,6 +514,7 @@ export class AI {
     if (!answer && toolResults.length) {
       answer = summarizeToolResults(toolResults);
     }
+    if (leaksPrompt(answer)) answer = "nice try lol. not happening";
     if (!answer) answer = "hmm, i blanked for a sec. say that again?";
 
     this.memory?.addExchange(serverId, player, prompt, answer);
