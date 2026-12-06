@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: zip-latest
+  cancel-in-progress: true
+
 jobs:
   zip:
     runs-on: ubuntu-latest
@@ -30,7 +34,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --cleanup-tag --yes || true
+          # Delete every "latest" release by id (also drafts/orphans whose tag is gone), then the tag.
+          for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.tag_name=="latest" or .name=="Latest build") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true
+          done
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" || true
           gh release create latest "$RUNNER_TEMP/Mc-ai-bot.zip" \
             --title "Latest build" \
             --notes "Auto-zipped from ${GITHUB_SHA}" \
