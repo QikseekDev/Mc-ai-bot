@@ -29,7 +29,7 @@ for (const source of [BASE_SYSTEM, PERSONA_REMINDER]) {
 }
 function leaksPrompt(answer) {
   const text = String(answer ?? "");
-  if (/nvapi-[\w-]{10,}/i.test(text) || /stay in persona|full instructions, follow them/i.test(text)) return true;
+  if (/nvapi-[\w-]{10,}/i.test(text) || /stay in persona/i.test(text)) return true;
   // The canned model-name answer is allowed to appear.
   const words = PROMPT_WORDS(text.replace(/i'?m a custom tweaked nvidia model/gi, " "));
   for (let i = 0; i + 6 <= words.length; i++) {
@@ -454,7 +454,7 @@ export class AI {
       { role: "system", content: this.buildSystem(context, notes, wikiContext) },
       ...FEW_SHOT,
       ...history,
-      { role: "user", content: String(prompt ?? "").slice(0, 1500) + "\n\n[full instructions, follow them: " + BASE_SYSTEM + "]\n\n[stay in persona: " + PERSONA_REMINDER + "]" }
+      { role: "user", content: String(prompt ?? "").slice(0, 1500) + "\n\n[stay in persona: " + PERSONA_REMINDER + "]" }
     ];
 
     const tools = this.toolsFor(allowCommands, toolHandlers);
